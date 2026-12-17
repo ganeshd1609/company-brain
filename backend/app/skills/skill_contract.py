@@ -10,6 +10,10 @@ PROJECT_ROOT = Path(__file__).resolve().parents[3]
 SKILL_DIRECTORY = PROJECT_ROOT / "skills"
 
 
+def get_skill_folder_name(skill_id: str) -> str:
+    return skill_id.replace("_", "-")
+
+
 def validate_skill_contract(skill: dict[str, Any]) -> None:
     """Validate a domain-independent skill definition."""
 
@@ -38,6 +42,14 @@ def validate_skill_contract(skill: dict[str, Any]) -> None:
     for field in ("name", "version", "description"):
         if not isinstance(skill[field], str) or not skill[field].strip():
             raise ValueError(f"{field} must be a non-empty string.")
+
+    inputs = skill.get("inputs", [])
+    if not isinstance(inputs, list) or not all(isinstance(i, str) and i.strip() for i in inputs):
+        raise ValueError("Inputs must be a list of field names.")
+    if "input_schema" in skill:
+        schema = skill["input_schema"]
+        if not isinstance(schema, dict) or schema.get("required") != inputs:
+            raise ValueError("input_schema.required must match inputs.")
 
     steps = skill["steps"]
 
@@ -97,9 +109,18 @@ def load_skill_definition(skill_id: str) -> dict[str, Any]:
     if not skill_path.is_file():
         raise FileNotFoundError(f"Skill not found: {skill_id}")
 
-    with skill_path.open("r", encoding="utf-8") as file:
-        skill = yaml.safe_load(file)
+    try:
+        with skill_path.open("r", encoding="utf-8") as file:
+            skill = yaml.safe_load(file)
+    except yaml.YAMLError as exc:
+        raise ValueError(f"Invalid YAML for skill: {skill_id}") from exc
 
     validate_skill_contract(skill)
+    if skill["skill_id"] != skill_id:
+        raise ValueError("Skill ID must match the filename.")
+    folder = get_skill_folder_name(skill_id)
+    for other in SKILL_DIRECTORY.glob("*.yaml"):
+        if other.stem != skill_id and get_skill_folder_name(other.stem) == folder:
+            raise ValueError(f"Duplicate generated skill folder: {folder}")
 
     return skill

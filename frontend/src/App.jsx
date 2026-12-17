@@ -1,7 +1,6 @@
 
 import { useEffect, useState } from "react";
 import {
-  Activity,
   ArrowDownRight,
   ArrowRight,
   BookOpen,
@@ -20,7 +19,6 @@ import {
   RefreshCw,
   Search,
   ShieldCheck,
-  Sparkles,
   Workflow,
 } from "lucide-react";
 import "./App.css";
@@ -94,7 +92,9 @@ export default function App() {
   const [page, setPage] = useState("overview");
   const [apiState, setApiState] = useState("checking");
   const [skills, setSkills] = useState([]);
-  const [loadingSkills, setLoadingSkills] = useState(false);
+  const [loadingSkills, setLoadingSkills] = useState(true);
+  const [refresh, setRefresh] = useState(0);
+  const [checkTools, setCheckTools] = useState(true);
   const [selectedSkillId, setSelectedSkillId] = useState("");
   const [selectedSkill, setSelectedSkill] = useState(null);
   const [skillLoading, setSkillLoading] = useState(false);
@@ -107,72 +107,66 @@ export default function App() {
   const [compileLoading, setCompileLoading] = useState(false);
   const [error, setError] = useState("");
 
-  async function checkBackend() {
-    try {
-      await request("/health");
-      setApiState("connected");
-    } catch {
-      setApiState("offline");
-    }
-  }
-
-  async function loadSkills() {
+  function loadSkills() {
     setLoadingSkills(true);
+    setPlan(null);
+    setCompileResult(null);
+    setSelectedSkill(null);
+    setInputs({});
     setError("");
-
-    try {
-      const data = await request("/api/skills");
-      setSkills(data.skills || []);
-      setApiState("connected");
-
-      if (
-        data.skills?.length &&
-        !data.skills.some((skill) => skill.skill_id === selectedSkillId)
-      ) {
-        setSelectedSkillId(data.skills[0].skill_id);
-      }
-    } catch (err) {
-      setApiState("offline");
-      setError(err.message);
-    } finally {
-      setLoadingSkills(false);
-    }
+    setRefresh((value) => value + 1);
   }
 
-  async function openSkill(skillId) {
-    if (!skillId) return;
-
-    setSelectedSkillId(skillId);
+  function selectSkill(id) {
+    setSelectedSkillId(id);
     setSelectedSkill(null);
     setInputs({});
     setPlan(null);
     setCompileResult(null);
     setError("");
-    setSkillLoading(true);
-
-    try {
-      const data = await request(
-        `/api/skills/${encodeURIComponent(skillId)}`
-      );
-      setSelectedSkill(data);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setSkillLoading(false);
-    }
+    setSkillLoading(Boolean(id));
   }
 
   useEffect(() => {
-    checkBackend();
-    loadSkills();
-    // Initial load only.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    const controller = new AbortController();
+    const { signal } = controller;
+    request("/api/skills", { signal })
+      .then(({ skills }) => {
+        if (signal.aborted) return;
+        setSkills(skills);
+        setApiState("connected");
+        setSelectedSkillId((current) =>
+          skills.some((skill) => skill.skill_id === current)
+            ? current : (skills[0]?.skill_id ?? "")
+        );
+      })
+      .catch((err) => {
+        if (signal.aborted) return;
+        setApiState("offline");
+        setError(err.message);
+      })
+      .finally(() => {
+        if (!signal.aborted) setLoadingSkills(false);
+      });
+    return () => controller.abort();
+  }, [refresh]);
 
   useEffect(() => {
-    if (selectedSkillId) openSkill(selectedSkillId);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedSkillId]);
+    if (!selectedSkillId) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    request(`/api/skills/${encodeURIComponent(selectedSkillId)}`, { signal })
+      .then((skill) => {
+        if (!signal.aborted) setSelectedSkill(skill);
+      })
+      .catch((err) => {
+        if (!signal.aborted) setError(err.message);
+      })
+      .finally(() => {
+        if (!signal.aborted) setSkillLoading(false);
+      });
+    return () => controller.abort();
+  }, [selectedSkillId, refresh]);
 
   async function createPlan(event) {
     event.preventDefault();
@@ -193,11 +187,11 @@ export default function App() {
         body: JSON.stringify({
           skill_id: selectedSkillId,
           inputs,
-          available_tools: toolList,
+          available_tools: checkTools ? toolList : null,
         }),
       });
 
-      setPlan(data);
+      setPlan({ ...data, tools_checked: data.tools_checked ?? checkTools });
     } catch (err) {
       setError(err.message);
     } finally {
@@ -299,10 +293,7 @@ export default function App() {
             <Status state={apiState} />
             <button
               className="icon-button"
-              onClick={() => {
-                checkBackend();
-                loadSkills();
-              }}
+              onClick={loadSkills}
               title="Refresh backend status and skills"
               aria-label="Refresh"
             >
@@ -410,7 +401,7 @@ export default function App() {
               skills={skills.slice(0, 5)}
               loading={loadingSkills}
               onSelect={(id) => {
-                setSelectedSkillId(id);
+                if (id !== selectedSkillId) selectSkill(id);
                 changePage("skills");
               }}
             />
@@ -496,7 +487,7 @@ export default function App() {
               skills={filteredSkills}
               loading={loadingSkills}
               onSelect={(id) => {
-                setSelectedSkillId(id);
+                if (id !== selectedSkillId) selectSkill(id);
                 changePage("skills");
               }}
               selectedId={selectedSkillId}
@@ -621,7 +612,7 @@ export default function App() {
                   <select
                     id="skill-select"
                     value={selectedSkillId}
-                    onChange={(event) => setSelectedSkillId(event.target.value)}
+                    onChange={(event) => selectSkill(event.target.value)}
                     required
                   >
                     {skills.map((skill) => (
@@ -673,25 +664,32 @@ export default function App() {
 
                 <div className="form-divider" />
 
+                <label className="field-label" htmlFor="tool-mode">Tool availability</label>
+                <select id="tool-mode" value={checkTools ? "check" : "skip"}
+                  onChange={(event) => setCheckTools(event.target.value === "check")}>
+                  <option value="check">Check listed tools</option>
+                  <option value="skip">Skip tool checks</option>
+                </select>
                 <label className="field-label" htmlFor="available-tools">
                   Available tools
                 </label>
                 <input
                   id="available-tools"
+                  disabled={!checkTools}
                   value={availableTools}
                   onChange={(event) => setAvailableTools(event.target.value)}
                   placeholder="tool_one, tool_two"
                 />
                 <p className="field-hint">
-                  Enter tool names separated by commas. These are supplied to
-                  the planner for checking; they are not independently verified
-                  integrations.
+                  {checkTools
+                    ? "Separate names with commas. A blank list means no tools are available."
+                    : "The planner will skip tool availability checks."}
                 </p>
 
                 <button
                   className="button button-primary full-width"
                   type="submit"
-                  disabled={planLoading || !selectedSkillId}
+                  disabled={planLoading || !selectedSkill || selectedSkill.skill_id !== selectedSkillId}
                 >
                   {planLoading ? (
                     <LoaderCircle size={16} className="spin" />
@@ -724,6 +722,9 @@ export default function App() {
                       <span className={`plan-status status-${plan.status}`}>
                         {plan.status.replaceAll("_", " ")}
                       </span>
+                      <p>
+                        {plan.tools_checked ? "Tool list checked" : "Tool availability unchecked"}
+                      </p>
                       <p>
                         Execution started:{" "}
                         <strong>{plan.execution_started ? "Yes" : "No"}</strong>

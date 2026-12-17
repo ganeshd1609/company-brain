@@ -1,10 +1,7 @@
 
 from typing import Any
 
-from app.skills.skill_contract import (
-    SKILL_DIRECTORY,
-    load_skill_definition,
-)
+from app.skills import skill_contract
 
 
 def discover_skills() -> list[dict[str, Any]]:
@@ -12,12 +9,12 @@ def discover_skills() -> list[dict[str, Any]]:
 
     discovered = []
 
-    if not SKILL_DIRECTORY.is_dir():
+    if not skill_contract.SKILL_DIRECTORY.is_dir():
         return discovered
 
-    for skill_file in sorted(SKILL_DIRECTORY.glob("*.yaml")):
+    for skill_file in sorted(skill_contract.SKILL_DIRECTORY.glob("*.yaml")):
         skill_id = skill_file.stem
-        skill = load_skill_definition(skill_id)
+        skill = skill_contract.load_skill_definition(skill_id)
 
         discovered.append(
             {
@@ -37,4 +34,4 @@ def discover_skills() -> list[dict[str, Any]]:
 def get_skill(skill_id: str) -> dict[str, Any]:
     """Retrieve one skill by its ID."""
 
-    return load_skill_definition(skill_id)
+    return skill_contract.load_skill_definition(skill_id)

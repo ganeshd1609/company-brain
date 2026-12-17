@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 
 from app.skills.skill_registry import discover_skills, get_skill
 from app.skills.generic_planner import build_execution_plan
-from app.skills.skill_compiler import compile_skill
+from app.skills import skill_compiler
 
 
 router = APIRouter(prefix="/api", tags=["Skills"])
@@ -70,11 +70,11 @@ def create_plan(request: PlanRequest):
 def compile_skill_endpoint(skill_id: str):
     """Compile a validated skill into a SKILL.md artifact."""
     try:
-        output_path = compile_skill(skill_id)
+        output_path = skill_compiler.compile_skill(skill_id)
         return {
             "skill_id": skill_id,
             "status": "compiled",
-            "artifact": f"skills/generated/{skill_id}/SKILL.md",
+            "artifact": output_path.relative_to(skill_compiler.PROJECT_ROOT).as_posix(),
             "message": "SKILL.md generated successfully.",
         }
     except FileNotFoundError as exc:

@@ -51,6 +51,7 @@ input_schema:
     - customer_id
     - order_id
     - refund_amount
+    - refund_reason
 
 approval:
   required_when: "refund_amount > 50000"

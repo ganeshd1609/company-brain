@@ -1,28 +1,11 @@
-
-from pathlib import Path
 from typing import Any
 
-import yaml
-
-
-PROJECT_ROOT = Path(__file__).resolve().parents[3]
-SKILL_DIRECTORY = PROJECT_ROOT / "skills"
+from app.skills.skill_contract import load_skill_definition
 
 
 def load_skill(skill_id: str) -> dict[str, Any]:
-    """Load a skill definition from the project's skills directory."""
-
-    if not skill_id.replace("_", "").isalnum():
-        raise ValueError("Invalid skill ID.")
-
-    skill_path = SKILL_DIRECTORY / f"{skill_id}.yaml"
-
-    if not skill_path.is_file():
-        raise FileNotFoundError(f"Skill not found: {skill_id}")
-
-    with skill_path.open("r", encoding="utf-8") as file:
-        skill = yaml.safe_load(file)
-
+    """Apply refund safety requirements after shared validation."""
+    skill = load_skill_definition(skill_id)
     validate_skill(skill)
     return skill
 

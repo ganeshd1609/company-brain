@@ -1,10 +1,7 @@
 
-from pathlib import Path
-
 import pytest
 
 from app.skills.skill_compiler import (
-    GENERATED_SKILLS_DIR,
     compile_skill,
     render_skill_markdown,
 )

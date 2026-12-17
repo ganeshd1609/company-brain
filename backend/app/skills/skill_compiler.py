@@ -1,19 +1,13 @@
 
 from pathlib import Path
 from typing import Any
-import re
 import json
 
-from app.skills.skill_contract import load_skill_definition
+from app.skills.skill_contract import get_skill_folder_name, load_skill_definition
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 GENERATED_SKILLS_DIR = PROJECT_ROOT / "skills" / "generated"
-
-
-def get_skill_folder_name(skill_id: str) -> str:
-    """Convert internal skill IDs into lowercase, hyphenated folder names."""
-    return re.sub(r"[^a-z0-9]+", "-", skill_id.lower()).strip("-")
 
 
 def render_skill_markdown(skill: dict[str, Any]) -> str:
