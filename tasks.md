@@ -1,10 +1,10 @@
 # Company Brain development roadmap
 
-**41 of 73 checklist items implemented (56%).** 32 remain across the proposed roadmap. Each item counts once regardless of effort. This percentage measures checklist coverage only.
+**42 of 73 checklist items implemented (58%).** 31 remain across the proposed roadmap. Each item counts once regardless of effort. This percentage measures checklist coverage only.
 
 Company Brain currently lets a reviewer inspect skills, generate plans and compile instructions. The web planner checks inputs and tools. A separate Python workflow evaluates TechMart refunds against order data and policy. Neither path executes business actions. Search and graph loading are available as backend modules.
 
-**Next milestone** - Confirm the first hosted CI run on PostgreSQL 16, then connect the knowledge workspace in Phase 7.
+**Next milestone ? Phase 7.** Connect the knowledge workspace to live search and graph data.
 
 ## Progress
 
@@ -15,8 +15,8 @@ Company Brain currently lets a reviewer inspect skills, generate plans and compi
 | 3 | Skills and generic planning | 7/7 | Implemented |
 | 4 | TechMart refund planning | 6/6 | Implemented |
 | 5 | React workspace | 5/5 | Implemented |
-| 6 | Fix existing gaps and verify the baseline | 9/10 | Awaiting hosted CI |
-| 7 | Connect the knowledge workspace | 0/6 | Proposed |
+| 6 | Fix existing gaps and verify the baseline | 10/10 | Implemented |
+| 7 | Connect the knowledge workspace | 0/6 | Next |
 | 8 | Connect policy decisions to the planner | 0/6 | Proposed |
 | 9 | Identity, approvals and audit history | 0/5 | Proposed |
 | 10 | Controlled execution in a sandbox | 0/5 | Proposed |
@@ -83,9 +83,9 @@ Checked items reflect code, tests or documentation present in the repository. Ru
 - [x] Populate `README.md` and `.env.example`, declare pytest as a development dependency and document supported Python and Node versions.
 - [x] Declare frontend build dependencies in the frontend package, update lockfiles and stop tracking installed `node_modules/` files.
 - [x] Add a migration that builds the schema with pgvector on an empty database and test upgrades for databases created by `init_db`. The initial Alembic revision is empty.
-- [ ] Run backend tests, frontend lint and build on a clean checkout in CI. Confirm testing leaves tracked files unchanged.
+- [x] Run backend tests, frontend lint and build on a clean checkout in CI. Confirm testing leaves tracked files unchanged.
 
-Local verification passed on a clean copy with Python 3.13 and Node 24. All 63 backend tests passed, including empty and legacy migrations using PGlite with pgvector. Alembic found no schema drift. Frontend lint, the planner test and the production build passed. The [CI workflow](.github/workflows/ci.yml) still needs its first hosted run against PostgreSQL 16.
+Local verification passed on a clean copy with Python 3.13 and Node 24. All 63 backend tests passed, including empty and legacy migrations using PGlite with pgvector. Alembic found no schema drift. Frontend lint, the planner test and the production build passed. The [hosted CI run for d23df3f](https://github.com/ganeshd1609/company-brain/actions/runs/50166825712) passed on PostgreSQL 16 with pgvector, including both migration paths and the clean checkout check.
 
 ## Phase 7 — Connect the knowledge workspace
 
