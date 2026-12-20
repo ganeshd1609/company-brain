@@ -1,0 +1,19 @@
+skill_id: discount_approval
+name: Discount Approval
+version: "1.0.0"
+status: active
+description: Check the required route and record a simulated decision.
+inputs: [discount_percent]
+constraints:
+  - Through 10% use Sales Representative. Above 10% through 20% use Sales Manager. Above 20% use Regional Sales Director.
+  - Record the approving role before applying a discount.
+steps:
+  - order: 1
+    name: validate_percentage
+    action: validate_percentage
+  - order: 2
+    name: identify_approver
+    action: identify_approver
+  - order: 3
+    name: record_approving_role
+    action: record_approving_role

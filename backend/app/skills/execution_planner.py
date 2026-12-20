@@ -14,6 +14,8 @@ def create_execution_plan(
     eligible: bool,
     already_refunded: bool = False,
     manager_approved: bool = False,
+    *,
+    skill: dict | None = None,
 ) -> dict[str, Any]:
     """
     Build a controlled execution plan.
@@ -22,7 +24,10 @@ def create_execution_plan(
     or issues a real refund.
     """
 
-    skill = load_skill("process_refund")
+    if skill is None:
+        skill = load_skill("process_refund")
+    if skill.get("status") != "active":
+        raise ValueError("Only active skills can enter the refund workflow.")
 
     decision = evaluate_refund(
         refund_amount=refund_amount,
@@ -39,6 +44,9 @@ def create_execution_plan(
         "order_id": order_id,
         "refund_amount": refund_amount,
         "decision": decision["decision"],
+        "required_role": decision.get("required_role"),
+        "execution_started": False,
+        "execution_allowed": False,
         "reason": decision["reason"],
         "status": "blocked",
         "approval_required": decision["approval_required"],

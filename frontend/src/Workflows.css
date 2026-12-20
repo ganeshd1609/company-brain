@@ -1,0 +1,14 @@
+.workflows { display: grid; grid-template-columns: 2fr 3fr; gap: 20px; font-size: 14px; line-height: 1.55; overflow-wrap: anywhere; }
+.workflows .panel { padding: 22px; margin-bottom: 18px; }
+.workflows h2 { font-size: 19px; margin: 4px 0 14px; }
+.workflows label { display: block; margin-bottom: 14px; font-weight: 550; }
+.workflows select, .workflows input { width: 100%; padding: 10px; margin-top: 5px; border: 1px solid var(--border); border-radius: 7px; background: white; color: var(--text); font: inherit; font-weight: 400; }
+.workflows details { padding: 10px 0; border-top: 1px solid var(--border); }
+.workflows summary { cursor: pointer; }
+.workflows .button { white-space: normal; height: auto; min-height: 38px; padding: 9px 14px; }
+.workflows [role=status] { margin-top: 16px; padding: 14px; background: var(--green-light); border-radius: 8px; }
+@media (max-width: 900px) { .workflows { grid-template-columns: minmax(0, 1fr); } }
+
+.demo-policy { border: 1px solid var(--border); border-radius: 8px; padding: 14px; margin-bottom: 16px; }
+.demo-policy details { margin-top: 10px; }
+.policy-text { white-space: pre-wrap; padding: 12px; background: var(--green-light); margin-top: 10px; }

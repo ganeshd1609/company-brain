@@ -504,8 +504,7 @@ button:disabled {
   margin-top: 17px;
 }
 
-.module-card-title h3,
-.knowledge-panel h3 {
+.module-card-title h3 {
   margin: 0;
   font-size: 13px;
   font-weight: 650;
@@ -877,82 +876,6 @@ button:disabled {
   color: #858b82;
   font-size: 10px;
   white-space: nowrap;
-}
-
-.knowledge-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-  margin-bottom: 17px;
-}
-
-.knowledge-panel {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 21px;
-}
-
-.knowledge-panel h3 {
-  margin-top: 4px;
-}
-
-.knowledge-panel p {
-  margin: 0 0 5px;
-  color: #737a71;
-  font-size: 12px;
-  line-height: 1.75;
-}
-
-.info-panel {
-  padding: 22px;
-}
-
-.info-panel h3 {
-  margin: 0;
-  font-size: 14px;
-}
-
-.numbered-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  padding: 0;
-  margin: 20px 0;
-  list-style: none;
-}
-
-.numbered-list li {
-  display: flex;
-  align-items: flex-start;
-  gap: 13px;
-  padding: 13px 0;
-  border-bottom: 1px solid #eef0ea;
-  color: #60675e;
-  font-size: 12px;
-  line-height: 1.6;
-}
-
-.numbered-list li:last-child {
-  border-bottom: 0;
-}
-
-.numbered-list li span {
-  color: #69816b;
-  font-size: 10px;
-  font-weight: 700;
-}
-
-.subtle-note {
-  padding: 11px 13px;
-  margin: 0;
-  background: #f7f8f4;
-  border: 1px solid #e9ebe5;
-  border-radius: 5px;
-  color: #7a8177;
-  font-size: 11px;
-  line-height: 1.65;
 }
 
 .planner-layout {
@@ -1347,8 +1270,7 @@ button:disabled {
     font-size: 24px;
   }
 
-  .module-grid,
-  .knowledge-grid {
+  .module-grid {
     grid-template-columns: 1fr;
   }
 
@@ -1378,3 +1300,12 @@ button:disabled {
     display: none;
   }
 }
+
+.planner-fields { border: 0; margin: 0; padding: 0; min-width: 0; }
+.refund-decision dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 14px; font-size: 12px; width: 100%; }
+.refund-decision dt { color: #616e5c; }
+.refund-decision dd { margin: 0; overflow-wrap: anywhere; font-weight: 550; }
+.refund-decision details { font-size: 12px; cursor: pointer; overflow-wrap: anywhere; }
+.status-eligible { background: #e1f2de; color: #24591d; }
+.status-pending_approval, .status-blocked { background: #fff0ce; color: #774707; }
+.status-rejected { background: #fbe5df; color: #892e1b; }

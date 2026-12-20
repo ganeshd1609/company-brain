@@ -26,34 +26,22 @@ def _load_json(filename: str) -> list[dict[str, Any]]:
     return data
 
 
+def _unique_record(filename: str, key: str, identifier: str):
+    rows = _load_json(filename)
+    if any(not isinstance(row, dict) or not row.get(key) for row in rows):
+        raise ValueError("Incomplete data file")
+    matches = [row for row in rows if row[key] == identifier]
+    if len(matches) > 1:
+        raise ValueError("Conflicting records")
+    return matches[0] if matches else None
+
+
 def get_customer(customer_id: str) -> dict[str, Any] | None:
-    """Find a customer by their unique customer ID."""
-
-    customers = _load_json("customers.json")
-
-    return next(
-        (
-            customer
-            for customer in customers
-            if customer.get("customer_id") == customer_id
-        ),
-        None,
-    )
+    return _unique_record("customers.json", "customer_id", customer_id)
 
 
 def get_order(order_id: str) -> dict[str, Any] | None:
-    """Find an order by its unique order ID."""
-
-    orders = _load_json("orders.json")
-
-    return next(
-        (
-            order
-            for order in orders
-            if order.get("order_id") == order_id
-        ),
-        None,
-    )
+    return _unique_record("orders.json", "order_id", order_id)
 
 
 def validate_refund_request(
@@ -101,7 +89,10 @@ def validate_refund_request(
             "already_refunded": False,
         }
 
-    refund_status = str(order.get("refund_status", "none")).lower()
+    if (type(order.get("returnable")) is not bool or not order.get("status")
+            or order.get("refund_status") not in ("none", "refunded", "completed")):
+        raise ValueError("Incomplete or ambiguous order record")
+    refund_status = order["refund_status"]
     already_refunded = refund_status in {"refunded", "completed"}
 
     if already_refunded:
@@ -135,6 +126,8 @@ def validate_refund_request(
         }
 
     delivery_date = date.fromisoformat(order["delivery_date"])
+    if date.fromisoformat(order["order_date"]) > delivery_date:
+        raise ValueError("Order date conflicts with delivery date")
     reference_date = as_of_date or date.today()
     days_since_delivery = (reference_date - delivery_date).days
 

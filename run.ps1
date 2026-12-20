@@ -53,8 +53,8 @@ if (-not $DockerReady) {
 Write-Host "`n[2/5] Starting PostgreSQL and Neo4j..." -ForegroundColor Yellow
 Push-Location $ProjectRoot
 try {
-    docker compose up -d
-    if ($LASTEXITCODE -ne 0) { throw "docker compose up -d failed." }
+    docker compose up -d postgres neo4j
+    if ($LASTEXITCODE -ne 0) { throw "docker compose up -d postgres neo4j failed." }
     docker compose ps
 } finally {
     Pop-Location

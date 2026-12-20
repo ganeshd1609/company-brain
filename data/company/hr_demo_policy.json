@@ -1,0 +1,24 @@
+{
+  "id": "TM-HR-001",
+  "version": "1.0",
+  "status": "draft",
+  "role": "manager",
+  "effective_from": "2026-01-01",
+  "departments": [
+    "Customer Operations",
+    "Engineering",
+    "Sales",
+    "Human Resources",
+    "Finance"
+  ],
+  "tasks": [
+    "Verify employee identity",
+    "Collect required employment documents",
+    "Create an employee email account",
+    "Assign a reporting manager",
+    "Request department-specific system access",
+    "Schedule company orientation",
+    "Complete security awareness training",
+    "Confirm onboarding completion"
+  ]
+}

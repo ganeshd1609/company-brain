@@ -1,6 +1,6 @@
 from pathlib import Path
 import hashlib
-from datetime import datetime
+from datetime import UTC, datetime
 
 
 def calculate_file_hash(path: Path) -> str:
@@ -28,5 +28,5 @@ def build_metadata(
         "extension": path.suffix.lower(),
         "source_path": str(path),
         "content_hash": content_hash,
-        "ingested_at": datetime.utcnow().isoformat(),
+        "ingested_at": datetime.now(UTC).isoformat(),
     }

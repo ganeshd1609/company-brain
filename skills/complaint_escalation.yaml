@@ -1,0 +1,19 @@
+skill_id: complaint_escalation
+name: Complaint Escalation
+version: "1.0.0"
+status: active
+description: Check the required route and record a simulated decision.
+inputs: [ticket_id, severity]
+constraints:
+  - Low goes to Tier 1 support. Medium goes to Tier 2 support. High goes to Customer Operations Manager.
+  - Record every decision on the ticket.
+steps:
+  - order: 1
+    name: classify_complaint
+    action: classify_complaint
+  - order: 2
+    name: route_by_severity
+    action: route_by_severity
+  - order: 3
+    name: record_ticket_decision
+    action: record_ticket_decision

@@ -21,29 +21,42 @@ import {
   ShieldCheck,
   Workflow,
 } from "lucide-react";
+import { RefundOptions, RefundDecision } from "./Refund";
+import { SignIn, Reviews } from "./Reviews";
+import Operations from "./Operations";
+import Workflows from "./Workflows";
+import Knowledge from "./Knowledge";
 import "./App.css";
 
-const API = import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000";
+const API = import.meta.env.VITE_API_BASE_URL ?? "http://127.0.0.1:8000";
 
 const navigation = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
   { id: "knowledge", label: "Knowledge", icon: Network },
   { id: "skills", label: "Skill library", icon: FolderOpen },
+  { id: "reviews", label: "Reviews", icon: ShieldCheck },
+  { id: "operations", label: "System status", icon: Network },
+  { id: "workflows", label: "Workflows", icon: GitBranch },
   { id: "planner", label: "Agent planner", icon: Workflow },
 ];
 
-async function request(path, options = {}) {
+async function send(key, path, options = {}, signOut) {
   const response = await fetch(`${API}${path}`, {
     ...options,
     headers: {
       "Content-Type": "application/json",
       ...options.headers,
+      Authorization: `Bearer ${key}`,
     },
   });
 
   const data = await response.json().catch(() => ({}));
 
+  if (response.status === 401) signOut?.();
   if (!response.ok) {
+    if (Array.isArray(data.detail)) {
+      throw new Error(data.detail.map(({ loc, msg }) => loc.at(-1) + " - " + msg).join(". "));
+    }
     throw new Error(
       typeof data.detail === "string"
         ? data.detail
@@ -89,6 +102,19 @@ function EmptyState({ icon: Icon = FileText, title, description }) {
 }
 
 export default function App() {
+  const [session, setSession] = useState(null);
+  function signOut() {
+    setSession(null);
+  }
+  async function signIn(key) {
+    const actor = await send(key, "/api/me");
+    setSession({ actor, request: (path, options) => send(key, path, options, signOut) });
+  }
+  return session ? <Workspace {...session} signOut={signOut} /> : <SignIn signIn={signIn} />;
+}
+
+function Workspace({ actor, request, signOut }) {
+  const canPlan = actor.role !== "viewer";
   const [page, setPage] = useState("overview");
   const [apiState, setApiState] = useState("checking");
   const [skills, setSkills] = useState([]);
@@ -100,6 +126,9 @@ export default function App() {
   const [skillLoading, setSkillLoading] = useState(false);
   const [search, setSearch] = useState("");
   const [inputs, setInputs] = useState({});
+  const [preview, setPreview] = useState(false);
+  const [scenario, setScenario] = useState("");
+  const verified = selectedSkillId === "process_refund" && !preview;
   const [availableTools, setAvailableTools] = useState("");
   const [plan, setPlan] = useState(null);
   const [planLoading, setPlanLoading] = useState(false);
@@ -113,6 +142,8 @@ export default function App() {
     setCompileResult(null);
     setSelectedSkill(null);
     setInputs({});
+    setScenario("");
+    setPreview(false);
     setError("");
     setRefresh((value) => value + 1);
   }
@@ -121,6 +152,8 @@ export default function App() {
     setSelectedSkillId(id);
     setSelectedSkill(null);
     setInputs({});
+    setScenario("");
+    setPreview(false);
     setPlan(null);
     setCompileResult(null);
     setError("");
@@ -149,7 +182,7 @@ export default function App() {
         if (!signal.aborted) setLoadingSkills(false);
       });
     return () => controller.abort();
-  }, [refresh]);
+  }, [refresh, request]);
 
   useEffect(() => {
     if (!selectedSkillId) return;
@@ -166,7 +199,7 @@ export default function App() {
         if (!signal.aborted) setSkillLoading(false);
       });
     return () => controller.abort();
-  }, [selectedSkillId, refresh]);
+  }, [selectedSkillId, refresh, request]);
 
   async function createPlan(event) {
     event.preventDefault();
@@ -182,9 +215,9 @@ export default function App() {
         .map((tool) => tool.trim())
         .filter(Boolean);
 
-      const data = await request("/api/plans", {
+      const data = await request(verified ? "/api/plans/refund" : "/api/plans", {
         method: "POST",
-        body: JSON.stringify({
+        body: JSON.stringify(verified ? { ...inputs, demo: Boolean(scenario) } : {
           skill_id: selectedSkillId,
           inputs,
           available_tools: checkTools ? toolList : null,
@@ -250,7 +283,7 @@ export default function App() {
         <div className="sidebar-label">WORKSPACE</div>
 
         <nav className="navigation">
-          {navigation.map(({ id, label, icon: Icon }) => (
+          {navigation.filter(({ id }) => ["workflows", "operations"].includes(id) ? actor.role === "manager" : canPlan || !["planner", "reviews"].includes(id)).map(({ id, label, icon: Icon }) => (
             <button
               key={id}
               className={`nav-item ${page === id ? "nav-item-active" : ""}`}
@@ -290,6 +323,8 @@ export default function App() {
             {navigation.find((item) => item.id === page)?.label || "Overview"}
           </div>
           <div className="topbar-right">
+            <span className="actor-name">{actor.name} / {actor.role}</span>
+            <button className="button button-secondary" onClick={signOut}>Sign out</button>
             <Status state={apiState} />
             <button
               className="icon-button"
@@ -321,7 +356,7 @@ export default function App() {
               action={
                 <button
                   className="button button-primary"
-                  onClick={() => changePage("planner")}
+                  disabled={!canPlan} onClick={() => changePage("planner")}
                 >
                   Open agent planner <ArrowRight size={16} />
                 </button>
@@ -378,7 +413,7 @@ export default function App() {
 
               <button
                 className="module-card"
-                onClick={() => changePage("planner")}
+                disabled={!canPlan} onClick={() => changePage("planner")}
               >
                 <div className="module-icon"><Workflow size={19} /></div>
                 <div className="module-card-title">
@@ -413,44 +448,10 @@ export default function App() {
             <SectionHeading
               eyebrow="ORGANIZATIONAL MEMORY"
               title="Knowledge base"
-              description="The foundation for grounding agent decisions in company-specific information."
+              description="Search published policies and procedures or follow the records linked to an order."
             />
 
-            <div className="knowledge-grid">
-              <div className="panel knowledge-panel">
-                <div className="module-icon"><BookOpen size={20} /></div>
-                <h3>Semantic retrieval</h3>
-                <p>
-                  Document chunks and embeddings are stored in PostgreSQL with
-                  pgvector to support meaning-based search.
-                </p>
-                <span className="status status-neutral">Backend capability</span>
-              </div>
-              <div className="panel knowledge-panel">
-                <div className="module-icon"><Network size={20} /></div>
-                <h3>Knowledge graph</h3>
-                <p>
-                  Neo4j represents relationships between organizational entities,
-                  policies, processes and skills.
-                </p>
-                <span className="status status-neutral">Backend capability</span>
-              </div>
-            </div>
-
-            <div className="panel info-panel">
-              <h3>How the memory layer works</h3>
-              <ol className="numbered-list">
-                <li><span>01</span> Ingest organizational documents and structured data.</li>
-                <li><span>02</span> Split documents into chunks and generate embeddings.</li>
-                <li><span>03</span> Retrieve relevant information using semantic search.</li>
-                <li><span>04</span> Use graph relationships to add organizational context.</li>
-                <li><span>05</span> Make the relevant knowledge available to downstream skills and agents.</li>
-              </ol>
-              <p className="subtle-note">
-                This screen describes implemented backend capabilities. A live
-                search and graph explorer UI has not yet been connected.
-              </p>
-            </div>
+            <Knowledge request={request} />
           </div>
         )}
 
@@ -552,14 +553,15 @@ export default function App() {
                     <div className="detail-actions">
                       <button
                         className="button button-primary"
-                        onClick={() => changePage("planner")}
+                        disabled={!canPlan} onClick={() => changePage("planner")}
                       >
                         <Play size={15} /> Plan this skill
                       </button>
                       <button
                         className="button button-secondary"
                         onClick={compileSkill}
-                        disabled={compileLoading}
+                        title={actor.role === "manager" ? "" : "Manager access required"}
+                        disabled={compileLoading || actor.role !== "manager"}
                       >
                         {compileLoading
                           ? <LoaderCircle size={15} className="spin" />
@@ -589,16 +591,42 @@ export default function App() {
           </div>
         )}
 
-        {page === "planner" && (
+        {page === "operations" && actor.role === "manager" && (
+          <div className="page-content">
+            <SectionHeading eyebrow="OPERATIONS" title="System status"
+              description="Checks run every minute while this page is open. Search and reviews can still work independently." />
+            <Operations request={request} key={refresh} />
+          </div>
+        )}
+
+        {page === "workflows" && actor.role === "manager" && (
+          <div className="page-content">
+            <SectionHeading eyebrow="MANAGER WORKSPACE" title="Workflows"
+              description="Test sample policies and review skill changes. Publishing updates the local skill library." />
+            <Workflows request={request} actor={actor} reload={loadSkills} refresh={refresh} />
+          </div>
+        )}
+
+        {page === "reviews" && canPlan && (
+          <div className="page-content">
+            <SectionHeading eyebrow="GOVERNANCE" title="Plan reviews"
+              description={actor.role === "manager" ? "Review pending requests or inspect past decisions." : "Track your proposals and their decision history."} />
+            <Reviews key={refresh} actor={actor} request={request} />
+          </div>
+        )}
+
+        {page === "planner" && canPlan && (
           <div className="page-content">
             <SectionHeading
               eyebrow="GOVERNED WORKFLOW"
               title="Agent planner"
-              description="Build a structured plan for a skill and check required inputs and tools before any execution."
+              description="Review a procedure or check a TechMart refund against the order record and policy."
             />
 
             <div className="planner-layout">
-              <form className="panel planner-form" onSubmit={createPlan}>
+              <form className="panel planner-form" onSubmit={createPlan}
+                onChange={() => { setPlan(null); setError(""); }}>
+                <fieldset disabled={planLoading} className="planner-fields">
                 <div className="panel-heading">
                   <div>
                     <h2>Configure a plan</h2>
@@ -630,6 +658,11 @@ export default function App() {
 
                 <div className="form-divider" />
 
+                {selectedSkillId === "process_refund" && (
+                  <RefundOptions preview={preview} scenario={scenario}
+                    onMode={(value) => { setPreview(value); setScenario(""); setInputs({}); }}
+                    onSample={(key, values) => { setScenario(key); setInputs(values); }} />
+                )}
                 <div className="field-group-heading">
                   <h3>Skill inputs</h3>
                   <span>Required by definition</span>
@@ -643,6 +676,10 @@ export default function App() {
                       </label>
                       <input
                         id={`input-${field}`}
+                        required={verified}
+                        type={verified && field === "refund_amount" ? "number" : "text"}
+                        min={verified && field === "refund_amount" ? "0.01" : undefined}
+                        step={verified && field === "refund_amount" ? "0.01" : undefined}
                         value={inputs[field] ?? ""}
                         onChange={(event) =>
                           setInputs((previous) => ({
@@ -664,6 +701,9 @@ export default function App() {
 
                 <div className="form-divider" />
 
+                {verified ? (
+                  <p className="field-hint">The server checks customer, order and policy records. Only full refunds can be evaluated automatically.</p>
+                ) : <>
                 <label className="field-label" htmlFor="tool-mode">Tool availability</label>
                 <select id="tool-mode" value={checkTools ? "check" : "skip"}
                   onChange={(event) => setCheckTools(event.target.value === "check")}>
@@ -686,6 +726,7 @@ export default function App() {
                     : "The planner will skip tool availability checks."}
                 </p>
 
+                </>}
                 <button
                   className="button button-primary full-width"
                   type="submit"
@@ -696,8 +737,9 @@ export default function App() {
                   ) : (
                     <Play size={16} />
                   )}
-                  {planLoading ? "Building plan..." : "Build execution plan"}
+                  {planLoading ? "Checking..." : verified ? "Check refund policy" : "Build execution plan"}
                 </button>
+                </fieldset>
               </form>
 
               <div className="panel plan-panel">
@@ -717,20 +759,27 @@ export default function App() {
                   />
                 ) : (
                   <div className="plan-results">
+                    {plan.mode === "policy" ? <RefundDecision plan={plan} /> : (
                     <div className="plan-status-block">
-                      <span className="eyebrow">PLANNING STATUS</span>
+                      <span className="eyebrow">Generic preview</span>
                       <span className={`plan-status status-${plan.status}`}>
                         {plan.status.replaceAll("_", " ")}
                       </span>
                       <p>
-                        {plan.tools_checked ? "Tool list checked" : "Tool availability unchecked"}
+                        {plan.tools_checked ? "Simulated tool list checked" : "Tool availability unchecked"}
                       </p>
+                      <p>{plan.skill_status === "draft" && "Draft skill. "}No policy decision or permission to execute.</p>
+                      {plan.server_missing_tools?.length > 0 &&
+                        <p>Unavailable on server: {plan.server_missing_tools.join(", ")}</p>}
                       <p>
                         Execution started:{" "}
                         <strong>{plan.execution_started ? "Yes" : "No"}</strong>
                       </p>
-                    </div>
+                    </div>)}
 
+                    {plan.plan_id && <button className="button button-secondary" onClick={() => changePage("reviews")}>
+                      Saved version {plan.plan_version} / Open reviews
+                    </button>}
                     {plan.missing_inputs?.length > 0 && (
                       <div className="requirement-warning">
                         <CircleAlert size={17} />
@@ -745,13 +794,13 @@ export default function App() {
                       <div className="requirement-warning">
                         <CircleAlert size={17} />
                         <div>
-                          <strong>Tools not listed as available</strong>
+                          <strong>{plan.mode === "policy" ? "Server checks unavailable" : "Tools not listed as available"}</strong>
                           <p>{plan.missing_tools.join(", ")}</p>
                         </div>
                       </div>
                     )}
 
-                    <h3 className="subsection-heading">Planned steps</h3>
+                    {plan.steps?.length > 0 && <h3 className="subsection-heading">{plan.mode === "policy" ? "Policy checks" : "Planned steps"}</h3>}
                     <div className="step-list">
                       {(plan.steps || []).map((step) => (
                         <div className="step-row" key={`${step.order}-${step.name}`}>

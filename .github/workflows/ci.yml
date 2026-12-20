@@ -9,6 +9,15 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     services:
+      neo4j:
+        image: neo4j:5-community
+        env:
+          NEO4J_AUTH: neo4j/company_brain_dev
+        ports:
+          - 7687:7687
+        options: >-
+          --health-cmd "cypher-shell -u neo4j -p company_brain_dev 'RETURN 1'"
+          --health-interval 10s --health-timeout 10s --health-retries 15
       postgres:
         image: pgvector/pgvector:pg16
         env:
@@ -36,6 +45,7 @@ jobs:
         working-directory: backend
         env:
           RUN_DB_TESTS: "1"
+          RUN_GRAPH_TESTS: "1"
         run: |
           python -m pip install -r requirements-dev.txt
           python -m pytest -q
@@ -48,7 +58,18 @@ jobs:
           npm run lint
           npm test
           npm run build
+          npx playwright install --with-deps chromium --only-shell
+          npm run test:e2e
       - name: Verify clean checkout
         run: |
           git diff --exit-code HEAD
           test -z "$(git status --porcelain)"
+
+  staging:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Package and verify isolated staging, rollback and recovery
+        run: bash scripts/stage.sh

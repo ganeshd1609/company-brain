@@ -14,7 +14,10 @@ def discover_skills() -> list[dict[str, Any]]:
 
     for skill_file in sorted(skill_contract.SKILL_DIRECTORY.glob("*.yaml")):
         skill_id = skill_file.stem
-        skill = skill_contract.load_skill_definition(skill_id)
+        try:
+            skill = skill_contract.load_skill_definition(skill_id)
+        except skill_contract.RetiredSkill:
+            continue
 
         discovered.append(
             {

@@ -12,6 +12,7 @@ it("sends the refund reason and distinguishes no tools from unchecked tools", as
   const skill = { skill_id: "process_refund", name: "Refund", inputs: ["refund_reason"], steps: [] };
   const plans = [];
   vi.stubGlobal("fetch", async (url, options) => {
+    if (url.endsWith("/api/me")) return Response.json({ name: "test", role: "requester" });
     if (url.endsWith("/api/plans")) {
       plans.push(JSON.parse(options.body));
       return Response.json({ status: "blocked_missing_inputs", steps: [] });
@@ -19,7 +20,10 @@ it("sends the refund reason and distinguishes no tools from unchecked tools", as
     return Response.json(url.endsWith("/api/skills") ? { skills: [skill] } : skill);
   });
   render(<App />);
-  fireEvent.click(screen.getByRole("button", { name: "Agent planner" }));
+  fireEvent.change(screen.getByLabelText("Access key"), { target: { value: "test" } });
+  fireEvent.click(screen.getByText("Sign in"));
+  fireEvent.click(await screen.findByRole("button", { name: "Agent planner" }));
+  fireEvent.change(await screen.findByLabelText("Review mode"), { target: { value: "preview" } });
   fireEvent.change(await screen.findByLabelText("refund reason"), { target: { value: "Defect" } });
   const submit = screen.getByText("Build execution plan");
   fireEvent.click(submit);

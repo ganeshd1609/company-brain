@@ -4,7 +4,7 @@
 
 Think about a new employee joining a support team. Before handling a refund, they need to know where to find the order, which policy applies, how to check eligibility and when to involve a manager. Company Brain aims to give an AI agent that same organizational knowledge.
 
-The current prototype uses a fictional retailer called TechMart. You can browse procedures, generate plans and compile instructions for agents. A separate Python workflow checks refund requests against sample orders and policy rules. **Neither planner moves money or changes business records.**
+The current prototype uses a fictional retailer called TechMart. You can browse procedures, generate plans and compile instructions for agents. The refund planner checks requests against sample orders and policy rules through FastAPI. **Neither planner moves money or changes business records.**
 
 ## 1. The problem
 
@@ -21,7 +21,7 @@ The answers may be spread across order records, policy documents, internal messa
 
 ## 2. How the system fits together
 
-The prototype has three paths. The desktop browser connects to the skills API. The knowledge services and the data-backed refund workflow can be run separately from Python.
+The prototype has three paths. The desktop browser connects to the skills and knowledge APIs. The knowledge services and the data-backed refund workflow can be run separately from Python.
 
 ```text
 Company documents, emails, tickets, events and records
@@ -50,7 +50,7 @@ Proposed plan → Permission checks → Human approval when required
 Authorized business tools → Recorded outcome and audit history
 ```
 
-Automatic skill selection, live approvals, tool execution and operational audit history are planned capabilities.
+Local approvals, review history and a refund sandbox are available. Automatic skill selection and live business actions remain planned.
 
 ## 3. Six core components
 
@@ -76,7 +76,7 @@ Customer ──placed──→ Order ──subject to──→ Refund policy
                                   Customer Operations Manager
 ```
 
-The graph loader also represents employees, processes, tasks, skills and tools. The current refund workflow reads JSON records directly. The web interface does not yet query the graph.
+The graph loader also represents employees, processes, tasks, skills and tools. The current refund workflow reads JSON records directly. The Knowledge page can look up a sample order and open the linked policy and procedure when Neo4j is loaded.
 
 ### Policy engine
 
@@ -99,15 +99,21 @@ A **skill** is a reusable procedure. Its YAML definition can describe required i
 | Skill | What it describes | Status |
 | --- | --- | --- |
 | [Process customer refund](skills/process_refund.yaml) | Verify a request, evaluate policy, obtain approval and document the outcome | Active definition |
-| [Employee onboarding](skills/employee_onboarding.yaml) | Retrieve HR policy, validate an employee, prepare a checklist, create tasks and notify the team | Draft definition |
+| [Employee onboarding](skills/employee_onboarding.yaml) | Retrieve HR policy, validate an employee, prepare a checklist, create tasks and notify the team | Draft definition with a synthetic lookup and task demo |
+| [Complaint escalation](skills/complaint_escalation.yaml) | Check a suggested support route against severity and record the result by ticket | Simulation |
+| [Discount approval](skills/discount_approval.yaml) | Check the proposed approving role against percentage thresholds | Simulation |
+
+Managers can try these exercises in **Workflows**. For example, a 15% discount requires a Sales Manager. Choosing a Sales Representative produces a simulated rejection. Onboarding starts with a fictional TechMart policy. One manager submits it and another can approve it for training or reject it. Approval unlocks eight sample tasks. The app records the decision and checklist without granting access or creating accounts. An operator can configure a privately reviewed HR checklist for sample records. Managers can see which version applies. A changed file blocks the simulation until it is reviewed.
+
+The workspace also compares ticket status with support events. For example, TKT-5003 has a resolution event but its ticket remains open. A manager can propose adding a status check to the procedure. Another manager reviews the changed steps and constraints before publication. The version history also supports retirement and rollback. Changes affect the local library without modifying the source YAML.
 
 The compiler turns a definition into a reusable Markdown instruction file such as [the generated refund skill](skills/generated/process-refund/SKILL.md). Compilation writes the instructions to disk. It does not run the procedure.
 
 ### Execution planner
 
-The web planner builds a proposal from a selected skill. It checks for missing inputs and, when supplied, compares available tool names with those required by the steps. A result of `ready_for_review` means those checks passed. It says nothing about whether the customer qualifies for a refund.
+In generic preview mode, the web planner builds a proposal from a selected skill. It checks for missing inputs and, when supplied, compares available tool names with those required by the steps. A result of `ready_for_review` means those checks passed. It says nothing about whether the customer qualifies for a refund.
 
-The separate refund planner uses the TechMart rules and can stop at `pending_approval`. The full refund procedure describes nine steps.
+The refund planner in the web workspace uses the TechMart rules and can stop at `pending_approval`. The full refund procedure describes nine steps.
 
 1. Validate the customer.
 2. Retrieve the order.
@@ -123,7 +129,7 @@ The planner can list a step without performing it. When approval is outstanding,
 
 ### Governance and execution
 
-The planned runtime will verify the identity and permissions of users and agents, collect approvals and allow only authorized tools to act. It will also need to prevent duplicate actions during retries, recover from failures and preserve an audit history of decisions and outcomes.
+Users and agents sign in with individual access keys. Managers review other actors’ proposals and can approve, reject or expire them. An append-only history records decisions. Approvals expire after 24 hours or become invalid when the supporting evidence changes. In Reviews, the owner can simulate a refund, a ticket update and a notification one step at a time. Each step checks the order and policy again. A local receipt prevents a duplicate simulation for the same order. The owner can pause between steps or retry a known failure. If a response goes missing, a manager other than the owner must check the receipt before work can continue. The sandbox records each attempt without changing the original order or contacting a customer.
 
 ## 4. A ₹75,000 refund from start to finish
 
@@ -136,13 +142,13 @@ In the [sample orders](data/company/orders.json), customer `CUST-1001` bought a 
 | 1 | Recognize the customer's message as a refund request | Planned |
 | 2 | Select the refund skill | Manual selection in the UI. Automatic selection is planned |
 | 3 | Look up the customer and order and check ownership | Implemented in Python |
-| 4 | Retrieve the applicable policy and cite its version | Search exists separately. The workflow uses coded rules |
+| 4 | Retrieve the applicable policy and cite its version | The workflow checks the pinned policy text and version against its coded rules |
 | 5 | Check delivery date, returnability and prior refund status | Implemented in Python |
 | 6 | Compare ₹75,000 with the ₹50,000 approval threshold | Implemented in Python |
-| 7 | Pause and obtain manager approval | The planner pauses. A live approval queue is planned |
-| 8 | Issue the approved refund | Planned |
-| 9 | Update the support ticket and notify the customer | Planned |
-| 10 | Record the evidence, approval and outcome in an audit history | Planned |
+| 7 | Pause and obtain manager approval | The planner pauses and adds a request to the manager queue |
+| 8 | Issue the approved refund | Sandbox only |
+| 9 | Update the support ticket and notify the customer | Sandbox only |
+| 10 | Record the evidence, approval and outcome in an audit history | Review decisions and sandbox outcomes are recorded |
 
 **Expected result for this example:** the order passes the basic eligibility checks, but the amount requires manager approval. The data-backed workflow returns `pending_approval`. No refund is issued.
 
@@ -159,14 +165,14 @@ python -m app.services.refund_workflow
 | Synthetic TechMart dataset and document ingestion | Implemented |
 | Gemini embeddings, vector storage and semantic search | Implemented as backend modules |
 | Neo4j graph setup and sample data loading | Implemented as backend modules |
-| Refund eligibility and policy evaluation | Implemented in the separate Python workflow |
+| Refund eligibility and policy evaluation | Implemented in Python and available through the web planner |
 | YAML skills, validation, registry and Markdown compilation | Implemented |
 | Generic execution planning | Implemented through FastAPI |
 | React dashboard, skill browser and plan review | Implemented |
-| Live knowledge search and graph explorer | Planned. The Knowledge page currently explains these features |
-| Automatic skill selection and policy-aware web planning | Planned |
-| Authentication, human approvals and tool execution | Planned |
-| Operational audit history and failure recovery | Planned |
+| Live knowledge search and graph explorer | Implemented for published sources and sample orders. Local Neo4j integration verified with order ORD-18291 |
+| Automatic skill selection | Planned |
+| Access keys, manager approvals and review history | Implemented locally |
+| Refund simulation, history and recovery | Implemented in Reviews. Live tools remain planned |
 
 These labels describe the source code. End-to-end verification is still outstanding. See [tasks.md](tasks.md) for the phased roadmap and verification checklist.
 
@@ -211,3 +217,7 @@ The final column describes the product vision. The implementation table above id
 | Human manager | Exercise oversight and decide requests that need approval |
 
 **The goal is to help AI agents understand how a company operates, follow its procedures and carry out authorized work with a record of how each decision was made.**
+
+## Deployment and operations
+
+The packaged application serves the website and API together. Managers can open **System status** to spot disconnected services, failed imports, old approvals and sandbox outcomes that need attention. The operator can pause workflow changes while keeping search available. A staging rehearsal checks whether the site can recover after a bad update or a database restore. See the [pilot guide](PILOT.md) for measured results and outstanding checks.

@@ -26,6 +26,8 @@ Thumbs.db
 *.log
 
 # Database
+.company-brain/
+*.sqlite3-*
 *.db
 *.sqlite3
 

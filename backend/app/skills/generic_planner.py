@@ -2,6 +2,7 @@
 from typing import Any
 
 from app.skills.skill_contract import load_skill_definition
+from app.tools.registry import missing_capabilities
 
 
 def build_execution_plan(
@@ -60,6 +61,10 @@ def build_execution_plan(
         "skill_name": skill["name"],
         "skill_version": skill["version"],
         "status": status,
+        "mode": "preview",
+        "skill_status": skill.get("status", "draft"),
+        "server_missing_tools": missing_capabilities(skill),
+        "execution_allowed": False,
         "execution_started": False,
         "tools_checked": available_tools is not None,
         "missing_inputs": missing_inputs,

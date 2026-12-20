@@ -1,10 +1,10 @@
 # Company Brain development roadmap
 
-**42 of 73 checklist items implemented (58%).** 31 remain across the proposed roadmap. Each item counts once regardless of effort. This percentage measures checklist coverage only.
+**75 of 77 checklist items implemented (97%).** 2 remain across the proposed roadmap. Each item counts once regardless of effort. This percentage measures checklist coverage only.
 
-Company Brain currently lets a reviewer inspect skills, generate plans and compile instructions. The web planner checks inputs and tools. A separate Python workflow evaluates TechMart refunds against order data and policy. Neither path executes business actions. Search and graph loading are available as backend modules.
+Company Brain currently lets a reviewer inspect skills, generate plans and compile instructions. The web planner supports generic previews and data-backed TechMart refund checks. Signed-in reviewers can inspect plan history and managers can decide other actors’ requests. Owners can simulate refunds, ticket updates and notifications in Reviews. Managers can review skill versions, inspect support findings and simulate onboarding, escalation and discount decisions. No live business actions run. The Knowledge page searches published sources and looks up order relationships through the API.
 
-**Next milestone ? Phase 7.** Connect the knowledge workspace to live search and graph data.
+**Next milestone — verify the Phase 12 Docker staging and recovery drill.** Phase 11 covers the fictional TechMart demonstration only.
 
 ## Progress
 
@@ -16,12 +16,12 @@ Company Brain currently lets a reviewer inspect skills, generate plans and compi
 | 4 | TechMart refund planning | 6/6 | Implemented |
 | 5 | React workspace | 5/5 | Implemented |
 | 6 | Fix existing gaps and verify the baseline | 10/10 | Implemented |
-| 7 | Connect the knowledge workspace | 0/6 | Next |
-| 8 | Connect policy decisions to the planner | 0/6 | Proposed |
-| 9 | Identity, approvals and audit history | 0/5 | Proposed |
-| 10 | Controlled execution in a sandbox | 0/5 | Proposed |
-| 11 | Additional workflows and skill maintenance | 0/4 | Proposed |
-| 12 | Deployment and operations | 0/5 | Proposed |
+| 7 | Connect the knowledge workspace | 6/6 | Implemented |
+| 8 | Connect policy decisions to the planner | 6/6 | Implemented |
+| 9 | Identity, approvals and audit history | 5/5 | Implemented |
+| 10 | Controlled execution in a sandbox | 5/5 | Implemented |
+| 11 | Additional workflows and skill maintenance | 6/6 | Demo implemented |
+| 12 | Deployment and operations | 5/7 | Docker verification pending |
 
 Checked items reflect code, tests or documentation present in the repository. Runtime verification remains open where listed. Future phases are proposed priorities. Use synthetic data until access controls are in place.
 
@@ -89,52 +89,70 @@ Local verification passed on a clean copy with Python 3.13 and Node 24. All 63 b
 
 ## Phase 7 — Connect the knowledge workspace
 
-- [ ] Track ingestion runs, document versions and failures. Exclude superseded content from active search.
-- [ ] Add permission-filtered document listing and semantic search endpoints with source, version, chunk ID and distance.
-- [ ] Expose bounded graph lookups for an order, its customer, applicable policy and related procedure.
-- [ ] Replace the static Knowledge overview with live search, source previews and relationship navigation.
-- [ ] Test ingestion, re-indexing and graph loading against disposable databases with mocked embeddings.
-- [ ] Verify that a query about an INR 75,000 refund returns policy TM-REFUND-001 v2.1 and the correct approval clause.
+- [x] Track ingestion runs, document versions and failures. Exclude superseded content from active search.
+- [x] Add permission-filtered document listing and semantic search endpoints with source, version, chunk ID and distance.
+- [x] Expose bounded graph lookups for an order, its customer, applicable policy and related procedure.
+- [x] Replace the static Knowledge overview with live search, source previews and relationship navigation.
+- [x] Test ingestion, re-indexing and graph loading against disposable databases with mocked embeddings.
+- [x] Verify that a query about an INR 75,000 refund returns policy TM-REFUND-001 v2.1 and the correct approval clause.
+
+Local checks used PGlite with pgvector, real sample files and mocked Gemini vectors. Keyword retrieval independently returned the refund approval clause. The live integration test passed on a fresh local Neo4j 5.26.24 instance after loading the TechMart graph twice. Run the opt-in graph test against a disposable instance as described in [README.md](README.md).
 
 ## Phase 8 — Connect policy decisions to the planner
 
-- [ ] Expose the data-backed refund workflow through FastAPI while retaining generic previews for other skills.
-- [ ] Validate typed inputs and compare the requested amount with the recorded order amount. Define how partial refunds should be handled.
-- [ ] Attach the rule decision, reasons, evidence references and policy version to each refund plan. Block conflicting or missing evidence.
-- [ ] Show eligibility, approval requirements and the stopping point in the UI. Distinguish generic review from a verified policy decision.
-- [ ] Use a server-side tool registry for capability checks and prevent draft skills from entering execution.
-- [ ] Test eligible, rejected and pending-approval cases from the browser through the API using fixed TechMart fixtures.
+- [x] Expose the data-backed refund workflow through FastAPI while retaining generic previews for other skills.
+- [x] Validate typed inputs and compare the requested amount with the recorded order amount. Define how partial refunds should be handled.
+- [x] Attach the rule decision, reasons, evidence references and policy version to each refund plan. Block conflicting or missing evidence.
+- [x] Show eligibility, approval requirements and the stopping point in the UI. Distinguish generic review from a verified policy decision.
+- [x] Use a server-side tool registry for capability checks and prevent draft skills from entering execution.
+- [x] Test eligible, rejected and pending-approval cases from the browser through the API using fixed TechMart fixtures.
+
+Local verification covered the refund API and three [Chromium scenarios](frontend/e2e/refunds.spec.js) using the built React app and FastAPI. The camera was eligible, the tablet was rejected and the laptop required manager approval. See [the demo instructions](README.md#try-a-policy-decision).
 
 ## Phase 9 — Identity, approvals and audit history
 
-- [ ] Authenticate users and agents. Enforce access to documents, plans, compilation and approvals on the server.
-- [ ] Persist versioned plans, step states, actor identity and policy evidence. Record each transition in an append-only audit history.
-- [ ] Build a manager review queue with approve, reject and expiry actions. Verify the approver role and prevent self-approval.
-- [ ] Bind approvals to the exact customer, order, amount, skill and policy version. Invalidate approvals when those facts change.
-- [ ] Test unauthorized reads, forged approvals, duplicate decisions and recovery after a restart. Redact sensitive fields from logs.
+- [x] Authenticate users and agents. Enforce access to documents, plans, compilation and approvals on the server.
+- [x] Persist versioned plans, step states, actor identity and policy evidence. Record each transition in an append-only audit history.
+- [x] Build a manager review queue with approve, reject and expiry actions. Verify the approver role and prevent self-approval.
+- [x] Bind approvals to the exact customer, order, amount, skill and policy version. Invalidate approvals when those facts change.
+- [x] Test unauthorized reads, forged approvals, duplicate decisions and recovery after a restart. Redact sensitive fields from logs.
+
+[Review tests](backend/tests/test_reviews.py) cover role enforcement, concurrent decisions, expiry, evidence changes, append-only history, redaction and a fresh API process reopening saved decisions. The [browser test](frontend/e2e/refunds.spec.js) signs in as a requester, switches to a different manager, and verifies the approval from the original requester account. See [local access setup](README.md#sign-in-and-review-a-plan).
 
 ## Phase 10 — Controlled execution in a sandbox
 
-- [ ] Implement a dry-run executor with explicit tool permissions and validated request and response schemas.
-- [ ] Recheck eligibility, approval and order state immediately before each consequential action.
-- [ ] Simulate refunds, ticket updates and notifications through test adapters. Prevent duplicate refunds on retries or concurrent requests.
-- [ ] Support timeouts, cancellation, safe resume and manual reconciliation when a tool outcome is uncertain.
-- [ ] Demonstrate a blocked refund, an approved simulated refund and a failed retry with a complete audit trail before considering live tools.
+- [x] Implement a dry-run executor with explicit tool permissions and validated request and response schemas.
+- [x] Recheck eligibility, approval and order state immediately before each consequential action.
+- [x] Simulate refunds, ticket updates and notifications through test adapters. Prevent duplicate refunds on retries or concurrent requests.
+- [x] Support timeouts, cancellation, safe resume and manual reconciliation when a tool outcome is uncertain.
+- [x] Demonstrate a blocked refund, an approved simulated refund and a failed retry with a complete audit trail before considering live tools.
+
+See the [sandbox walkthrough](README.md#try-the-refund-sandbox), [API tests](backend/tests/test_sandbox.py) and [browser scenarios](frontend/e2e/refunds.spec.js).
 
 ## Phase 11 — Additional workflows and skill maintenance
 
-- [ ] Add skill version history, review, publication, retirement and rollback with a preview of changed steps and constraints.
-- [ ] Connect onboarding to approved HR policies and test employee lookup and task creation with restricted sample records.
-- [ ] Model complaint escalation and discount approval from the existing policy documents. Add approval and rejection examples for each.
-- [ ] Use support events and tickets to suggest procedure improvements. Require human review before publishing a revised skill.
+- [x] Add skill version history, review, publication, retirement and rollback with a preview of changed steps and constraints.
+- [x] Test onboarding policy checks, restricted employee lookup and task creation with the synthetic demo policy.
+- [x] Model complaint escalation and discount approval from the existing policy documents. Add approval and rejection examples for each.
+- [x] Use support events and tickets to suggest procedure improvements. Require human review before publishing a revised skill.
+- [x] Support a [private onboarding checklist](README.md#private-onboarding-checklist). Test approval metadata, digest checks, department and start-date restrictions, and revision-specific receipts with synthetic fixtures.
+- [x] Add the [fictional TechMart HR policy](data/company/employee_onboarding_policy_v1.0.md), require independent demo review and verify all eight checklist tasks against the document.
+
+**Before real HR use** obtain the organization-approved policy and verify the implemented rules and resulting tasks against the original document and approval reference. This requirement remains outside the demo milestone.
+
+See the [workflow guide](README.md#manager-workflows), [policy and release tests](backend/tests/test_workflows.py) and [browser exercises](frontend/e2e/refunds.spec.js).
 
 ## Phase 12 — Deployment and operations
 
-- [ ] Populate `backend/Dockerfile`, package the frontend and verify a staging deployment with migrations and environment-specific configuration.
-- [ ] Add dependency readiness checks, structured logs and alerts for failed ingestion, stalled approvals and tool failures.
-- [ ] Define retention, redaction and external embedding rules for company data. Test access boundaries and secret handling.
-- [ ] Measure search quality, latency and embedding cost on representative workloads. Test backup restoration and release rollback.
-- [ ] Document a limited pilot, responsible reviewers, stop conditions and a disable switch. Require explicit approval before enabling any live business action.
+- [x] Define the Docker build and package the frontend. Verify the staged bundle, API, environment configuration, migrations and ingestion locally.
+- [ ] Verify full startup and readiness in the Docker staging job with PostgreSQL and Neo4j.
+- [x] Add dependency readiness checks, structured logs and manager alerts for failed ingestion, stalled approvals and tool failures.
+- [x] Define retention, redaction and external embedding rules for company data. Test access boundaries and secret handling.
+- [x] Measure local keyword search quality and latency, estimate embedding costs offline and test SQLite backup restoration.
+- [ ] Verify image rollback and a full isolated restore of the review ledger, PostgreSQL and Neo4j on a Docker host.
+- [x] Document a limited pilot, responsible reviewers, stop conditions and a disable switch. Require explicit approval before enabling any live business action.
+
+See the [pilot report](PILOT.md#verification-report), [operations tests](backend/tests/test_operations.py), [benchmark](backend/app/benchmark.py) and [staging drill](scripts/stage.sh).
 
 ## Updating this tracker
 

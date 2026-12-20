@@ -96,7 +96,7 @@ def validate_skill_contract(skill: dict[str, Any]) -> None:
             raise ValueError(f"Every {field} entry must be a string.")
 
 
-def load_skill_definition(skill_id: str) -> dict[str, Any]:
+def source_definition(skill_id: str) -> dict[str, Any]:
     """Load and validate any skill YAML file by its ID."""
 
     if not isinstance(skill_id, str) or not re.fullmatch(
@@ -123,4 +123,17 @@ def load_skill_definition(skill_id: str) -> dict[str, Any]:
         if other.stem != skill_id and get_skill_folder_name(other.stem) == folder:
             raise ValueError(f"Duplicate generated skill folder: {folder}")
 
+    return skill
+
+
+class RetiredSkill(FileNotFoundError):
+    pass
+
+
+def load_skill_definition(skill_id: str) -> dict[str, Any]:
+    from app.skills.releases import active_definition
+
+    skill = active_definition(source_definition(skill_id))
+    if skill.get("status") == "retired":
+        raise RetiredSkill(skill_id)
     return skill

@@ -1,3 +1,5 @@
+from functools import lru_cache
+
 from google import genai
 from google.genai import types
 
@@ -8,9 +10,17 @@ MODEL_NAME = "gemini-embedding-001"
 OUTPUT_DIMENSIONALITY = 1536
 
 
-client = genai.Client(
-    api_key=settings.GEMINI_API_KEY
-)
+def get_client():
+    if not settings.ALLOW_EXTERNAL_EMBEDDINGS:
+        raise RuntimeError("External embeddings disabled")
+    if not settings.GEMINI_API_KEY:
+        raise RuntimeError("GEMINI_API_KEY is required for semantic search")
+    return _client(settings.GEMINI_API_KEY)
+
+
+@lru_cache(maxsize=1)
+def _client(key: str):
+    return genai.Client(api_key=key)
 
 
 def generate_embedding(
@@ -18,7 +28,7 @@ def generate_embedding(
     task_type: str = "RETRIEVAL_DOCUMENT",
 ) -> list[float]:
 
-    response = client.models.embed_content(
+    response = get_client().models.embed_content(
         model=MODEL_NAME,
         contents=text,
         config=types.EmbedContentConfig(
@@ -38,7 +48,7 @@ def generate_embeddings(
     if not texts:
         return []
 
-    response = client.models.embed_content(
+    response = get_client().models.embed_content(
         model=MODEL_NAME,
         contents=texts,
         config=types.EmbedContentConfig(

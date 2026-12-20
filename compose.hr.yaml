@@ -1,0 +1,13 @@
+# Optional read-only mount. Supply an external, reviewed checklist at runtime.
+services:
+  web:
+    environment:
+      HR_POLICY_FILE: /run/company-brain/onboarding.json
+      HR_POLICY_SHA256: ${HR_POLICY_SHA256:?Provide the reviewed checklist digest}
+    volumes:
+      - type: bind
+        source: ${HR_POLICY_FILE:?Provide an absolute path outside the repository}
+        target: /run/company-brain/onboarding.json
+        read_only: true
+        bind:
+          create_host_path: false

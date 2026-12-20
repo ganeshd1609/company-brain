@@ -10,6 +10,7 @@ from app.services.refund_workflow import plan_refund_from_company_data
 from app.skills import skill_contract
 from app.skills.skill_compiler import compile_skill
 
+pytestmark = pytest.mark.usefixtures("signed_in")
 client = TestClient(app)
 
 

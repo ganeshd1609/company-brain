@@ -1,20 +1,23 @@
 from app.core.database import SessionLocal
-from app.models import DocumentChunk
+from app.models import Document, DocumentChunk
+from app.retrieval.semantic_search import published_documents
 from app.retrieval.embeddings import generate_embeddings
 
 
 BATCH_SIZE = 50
 
 
-def index_embeddings():
+def index_embeddings(session_factory=SessionLocal):
 
-    db = SessionLocal()
+    db = session_factory()
 
     try:
 
         chunks = (
             db.query(DocumentChunk)
+            .join(Document)
             .filter(
+                *published_documents(),
                 DocumentChunk.embedding.is_(None)
             )
             .order_by(DocumentChunk.id)
@@ -51,7 +54,7 @@ def index_embeddings():
 
             for chunk, embedding in zip(
                 batch,
-                embeddings
+                embeddings, strict=True
             ):
                 chunk.embedding = embedding
 

@@ -32,7 +32,8 @@ def load_orders(tx, orders):
         tx.run(
             """
             MERGE (o:Order {id: $id})
-            SET o.customer_id = $customer_id,
+            SET o.techmart_sample = true,
+                o.customer_id = $customer_id,
                 o.product = $product,
                 o.amount = $amount,
                 o.order_date = $order_date,
@@ -121,7 +122,7 @@ def load_refund_policy(tx):
 def connect_orders_to_policy(tx):
     tx.run(
         """
-        MATCH (o:Order)
+        MATCH (o:Order {techmart_sample: true})
         MATCH (p:Policy {id: "TM-REFUND-001"})
         MERGE (o)-[:SUBJECT_TO]->(p)
         """
@@ -176,6 +177,14 @@ def load_refund_process(tx):
         id="PROCESS-REFUND",
         name="Refund Processing",
         description="End-to-end TechMart refund processing workflow",
+    )
+
+    tx.run(
+        """
+        MATCH (p:Policy {id: "TM-REFUND-001"}), (proc:Process {id: "PROCESS-REFUND"})
+        SET proc.source_id = "TM-SOP-REFUND-001"
+        MERGE (p)-[:GUIDES]->(proc)
+        """
     )
 
     tasks = [
